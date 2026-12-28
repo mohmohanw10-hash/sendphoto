@@ -1,0 +1,114 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to attach the build APK to'
+        required: false
+        default: ''
+      source_tag:
+        description: 'Release tag holding the bootstrap source zip'
+        required: false
+        default: 'src-1.7'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch source from bootstrap release (only when app/ is absent)
+        if: ${{ hashFiles('app/build.gradle.kts') == '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SRC_TAG: ${{ github.event.inputs.source_tag || 'src-1.7' }}
+        run: |
+          set -e
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          gh release download "$SRC_TAG" -R "${{ github.repository }}" -p 'sendphoto-*-src.zip' -D /tmp/src
+          unzip -q -o /tmp/src/sendphoto-*-src.zip -d .
+          ls -la app/build.gradle.kts
+
+      - name: Save source into the repository
+        if: ${{ github.event_name == 'workflow_dispatch' && hashFiles('app/build.gradle.kts') != '' }}
+        continue-on-error: true
+        run: |
+          set -e
+          rm -rf keystore
+          git add -A
+          if git diff --cached --quiet; then echo "source already committed"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Add app source (v1.7) [skip ci]"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare signing keystore from secret
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          set -e
+          test -n "$KEYSTORE_B64"
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_B64" | base64 -d > keystore/debug.p12
+          keytool -importkeystore \
+            -srckeystore keystore/debug.p12 -srcstoretype PKCS12 \
+            -srcstorepass android -srcalias androiddebugkey \
+            -destkeystore keystore/debug.jks -deststoretype JKS \
+            -deststorepass android -destkeypass android -destalias androiddebugkey \
+            -noprompt
+          echo "--- signing key fingerprint ---"
+          keytool -list -v -keystore keystore/debug.jks -storepass android -alias androiddebugkey | grep -E "SHA1|SHA256|Alias"
+
+      - name: Set up Gradle 8.2
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK version and signature
+        run: |
+          set -e
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt" dump badging "$APK" | grep -E "^package:"
+          "$BT/apksigner" verify --print-certs "$APK" || true
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/sendphoto-1.7-debug.apk
+
+      - name: Upload APK to release
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          if ! gh release view "${{ github.event.inputs.release_tag }}" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "${{ github.event.inputs.release_tag }}" -R "${{ github.repository }}" --title "${{ github.event.inputs.release_tag }}" --notes "APK ${{ github.event.inputs.release_tag }}" --latest
+          fi
+          gh release upload "${{ github.event.inputs.release_tag }}" -R "${{ github.repository }}" app/build/outputs/apk/debug/sendphoto-1.7-debug.apk --clobber
+
+      - name: Upload APK artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: sendphoto-1.7-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/sendphoto-1.7-debug.apk
+          if-no-files-found: error
