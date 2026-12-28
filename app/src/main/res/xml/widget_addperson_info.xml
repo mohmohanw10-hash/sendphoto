@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_addperson_desc"
+    android:initialLayout="@layout/widget_addperson"
+    android:label="@string/widget_addperson_label"
+    android:minHeight="36dp"
+    android:minResizeHeight="30dp"
+    android:minResizeWidth="72dp"
+    android:minWidth="96dp"
+    android:previewLayout="@layout/widget_addperson"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="1"
+    android:targetCellWidth="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ابعتي صورة</string>
+    <string name="widget_photo_desc">ويدجت ٢×١: نصين متساويين — كاميرا واستوديو</string>
+    <string name="widget_photo_label">ابعتي صورة — ٢×١</string>
+    <string name="widget_recipient_desc">ويدجت ٢×١ لشخص معيّن: كاميرا واستوديو يبعتوا له على طول</string>
+    <string name="widget_recipient_label">صورة لشخص — ٢×١ (كاميرا + استوديو)</string>
+    <string name="widget_addperson_desc">ويدجت ٢×١: يفتح شاشة ضيف شخص (الاسم والرقم) ويعمل ويدجت للشخص الجديد</string>
+    <string name="widget_addperson_label">ضيف شخص — ٢×١</string>
+    <string name="widget_mini_desc">ويدجت ١×١ بزرار واحد: كاميرا — يفتح الكاميرا على طول</string>
+    <string name="widget_mini_label">كاميرا — ١×١</string>
+    <string name="widget_gallery_desc">ويدجت ١×١ بزرار واحد: استوديو — يفتح صور المعرض على طول</string>
+    <string name="widget_gallery_label">استوديو — ١×١</string>
+    <string name="widget_mini_recipient_desc">ويدجت ١×١ بضغطة واحدة: كاميرا ثم PDF على واتساب للشخص على طول</string>
+    <string name="widget_mini_recipient_label">صورة لشخص بضغطة — ١×١ (كاميرا)</string>
+</resources>

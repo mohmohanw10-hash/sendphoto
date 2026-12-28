@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_gallery_desc"
+    android:initialLayout="@layout/widget_gallery"
+    android:label="@string/widget_gallery_label"
+    android:minHeight="36dp"
+    android:minResizeHeight="36dp"
+    android:minResizeWidth="36dp"
+    android:minWidth="36dp"
+    android:previewLayout="@layout/widget_gallery"
+    android:resizeMode="none"
+    android:targetCellHeight="1"
+    android:targetCellWidth="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />
